@@ -1,0 +1,56 @@
+
+services:
+  head:
+    image: naqiyyah/hpc-job-queue-head:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: head
+    container_name: head
+    environment:
+      CLUSTER_PASSWORD: ${CLUSTER_PASSWORD:?Isi CLUSTER_PASSWORD di file .env}
+    networks:
+      - hpcnet
+    volumes:
+      - sharevol:/shared
+      - headssh:/home/clusteruser/.ssh
+
+  node01:
+    image: naqiyyah/hpc-job-queue-node:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: node01
+    container_name: node01
+    environment:
+      CLUSTER_PASSWORD: ${CLUSTER_PASSWORD:?Isi CLUSTER_PASSWORD di file .env}
+    networks:
+      - hpcnet
+    volumes:
+      - sharevol:/shared
+      - node01ssh:/home/clusteruser/.ssh
+
+  node02:
+    image: naqiyyah/hpc-job-queue-node:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: node02
+    container_name: node02
+    environment:
+      CLUSTER_PASSWORD: ${CLUSTER_PASSWORD:?Isi CLUSTER_PASSWORD di file .env}
+    networks:
+      - hpcnet
+    volumes:
+      - sharevol:/shared
+      - node02ssh:/home/clusteruser/.ssh
+
+volumes:
+  sharevol:
+  headssh:
+  node01ssh:
+  node02ssh:
+
+networks:
+  hpcnet:
+    driver: bridge

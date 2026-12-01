@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+COMPOSE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$COMPOSE_DIR"
+
+case "${1:-}" in
+  up)
+    docker compose up -d --no-build
+    ;;
+
+  down)
+    docker compose down
+    ;;
+
+  setup-ssh)
+    docker compose exec \
+      -u clusteruser \
+      -e HOME=/home/clusteruser \
+      head bash -lc '
+        mkdir -p ~/.ssh
+        chmod 700 ~/.ssh
+
+        if [[ ! -f ~/.ssh/hpc_queue ]]; then
+          ssh-keygen -t ed25519 -N "" -f ~/.ssh/hpc_queue
+        fi
+
+        ssh-copy-id -i ~/.ssh/hpc_queue.pub clusteruser@node01
+        ssh-copy-id -i ~/.ssh/hpc_queue.pub clusteruser@node02
+
+        ssh -i ~/.ssh/hpc_queue clusteruser@node01 hostname
+        ssh -i ~/.ssh/hpc_queue clusteruser@node02 hostname
+      '
+    ;;
+
+  scheduler)
+    docker exec -d \
+      -u clusteruser \
+      -e HOME=/home/clusteruser \
+      head bash -lc '
+        mkdir -p /shared/jobqueue
+        nohup bash /opt/hpc/scripts/scheduler.sh \
+          > /shared/jobqueue/scheduler.log 2>&1 < /dev/null &
+      '
+    echo "Scheduler diminta untuk berjalan."
+    ;;
+
+  submit)
+    shift
+    docker exec -u clusteruser head \
+      bash /opt/hpc/scripts/submit_job.sh "$@"
+    ;;
+
+  status)
+    shift
+    docker exec -u clusteruser head \
+      bash /opt/hpc/scripts/status.sh "$@"
+    ;;
+
+  logs)
+    docker exec head \
+      tail -f /shared/jobqueue/scheduler.log
+    ;;
+
+  *)
+    echo "Penggunaan:"
+    echo "  ./hpc up"
+    echo "  ./hpc setup-ssh"
+    echo "  ./hpc scheduler"
+    echo "  ./hpc submit \"command\""
+    echo "  ./hpc status"
+    echo "  ./hpc status JOB-ID"
+    echo "  ./hpc logs"
+    echo "  ./hpc down"
+    exit 1
+    ;;
+esac
