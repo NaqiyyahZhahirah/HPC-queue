@@ -45,19 +45,19 @@ Data antrean, status, dan log job disimpan pada shared volume `/shared` yang dig
 
 ```text
 hpc_cluster/
-├── Dockerfile
-├── compose.yaml
-├── hpc
-├── .env.example
-├── .dockerignore
-├── .gitignore
-├── README.md
-├── scripts/
-│   ├── submit_job.sh
-│   ├── scheduler.sh
-│   ├── run_job.sh
-│   └── status.sh
-└── test_cluster.sh
+|-- Dockerfile
+|-- compose.yaml
+|-- hpc
+|-- .env.example
+|-- .dockerignore
+|-- .gitignore
+|-- README.md
+`-- scripts/
+    |-- submit_job.sh
+    |-- scheduler.sh
+    |-- run_job.sh
+    |-- status.sh
+    `-- test_cluster.sh
 ```
 
 ## Persyaratan
@@ -306,20 +306,12 @@ Volume memungkinkan data tetap tersedia ketika container dihentikan dan dijalank
 Project menyediakan script:
 
 ```bash
-./test_cluster.sh
+bash scripts/test_cluster.sh
 ```
 
-Script tersebut digunakan untuk pengujian cluster pada lingkungan lokal.
+Script tersebut menguji cluster lokal. Jika seluruh container sudah berjalan, script memakai cluster yang aktif tanpa me-restart-nya. Jika cluster belum berjalan, script membangun dan menyalakan cluster tanpa menghapus named volume. Catatan hasil ditambahkan ke `test_notes.md`.
 
-**Perhatian:** script testing dapat menjalankan perintah:
-
-```bash
-docker compose down -v
-```
-
-Perintah tersebut menghapus named volume, termasuk data job dan SSH key.
-
-Jangan menjalankan `test_cluster.sh` pada deployment yang sedang digunakan karena data pada volume dapat terhapus.
+Job dan SSH key tersimpan di named volume. Script pengujian tidak menjalankan `docker compose down -v`.
 
 Untuk menghentikan cluster deployment secara normal, gunakan:
 
